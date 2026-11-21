@@ -61,6 +61,16 @@ def r_opt_hparams(method: Any) -> dict[str, float]:
     return {k: v[0] for k, v in zip(hparams.names, hparams, strict=True)}
 
 
+def r_trained_encoder(method: Any) -> Any:
+    """Read the encoder module of a pre-trained representation model."""
+    return ro.r(
+        """function(method) {
+            module <- environment(method)$torch_model$model
+            if (is.null(module$encoder)) module$model else module$encoder
+        }"""
+    )(method)
+
+
 def r_class(obj: Any) -> list[str]:
     """Read the classes of an R object."""
     return list(ro.r["class"](obj))
