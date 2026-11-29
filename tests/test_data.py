@@ -110,7 +110,7 @@ def test_merge_cubes(tmp_path: Path):
     cube_s1_reg = sits_regularize(
         cube=cube_s1_rtc,
         period="P16D",
-        res=540,
+        res=600,
         tiles=("22LBL"),
         memsize=4,
         multicores=4,
@@ -122,7 +122,7 @@ def test_merge_cubes(tmp_path: Path):
     cube_s2_reg = sits_regularize(
         cube=cube_s2,
         period="P16D",
-        res=540,
+        res=600,
         memsize=4,
         multicores=4,
         output_dir=dir1,
