@@ -18,7 +18,13 @@
 """Unit tests for representation learning models."""
 
 import pytest
-from conftest import r_class, r_closure_value, r_identical, r_opt_hparams
+from conftest import (
+    r_class,
+    r_closure_value,
+    r_identical,
+    r_opt_hparams,
+    r_trained_encoder,
+)
 
 from pysits.models.ml import SITSRepresentationLearningMethod
 from pysits.sits.context import samples_modis_ndvi
@@ -83,7 +89,7 @@ def test_model_pre_training_with_encoder_model(model_fn):
 
     # The model was pre-trained with the encoder defined by the user
     # (`model_ltae`), and not with the default one (`model_tcnn`)
-    assert "model_ltae" in r_class(r_closure_value(model._instance, "encoder"))
+    assert "model_ltae" in r_class(r_trained_encoder(model._instance))
 
 
 #

@@ -18,6 +18,7 @@
 """Unit tests for xarray export operations."""
 
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -28,6 +29,7 @@ from dask.array import Array as DaskArray
 from rasterio.crs import CRS
 from rasterio.windows import Window
 
+from pysits.conversions.stac import file_href
 from pysits.sits.context import samples_l8_rondonia_2bands
 from pysits.sits.cube import sits_cube
 from pysits.sits.data import sits_bbox
@@ -253,6 +255,48 @@ def test_xarray_cube_bands(local_cube):
 
     with pytest.raises(ValueError, match="Bands not available"):
         sits_as_xarray(local_cube, bands=["EVI"])
+
+
+def test_xarray_cube_relative_data_dir(local_cube, monkeypatch):
+    """Test cube conversion for a cube created from a relative directory."""
+    data_dir = Path(r_package_dir("extdata/raster/mod13q1", package="sits"))
+    monkeypatch.chdir(data_dir.parent)
+
+    cube = sits_cube(
+        source="BDC",
+        collection="MOD13Q1-6.1",
+        data_dir=data_dir.name,
+        progress=False,
+    )
+
+    values = sits_as_xarray(cube).isel(time=0).compute()
+    expected = sits_as_xarray(local_cube).isel(time=0).compute()
+
+    assert np.allclose(values.values, expected.values, equal_nan=True)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/data/cube/file.tif",
+        "https://host.org/cube/file.tif",
+        "/vsicurl/https://host.org/cube/file.tif",
+        "/vsis3/bucket/cube/file.tif",
+    ],
+)
+def test_file_href_keeps_absolute_locations(path):
+    """Test locations that are already absolute are not changed."""
+    assert file_href(path) == path
+
+
+def test_file_href_resolves_relative_path(tmp_path, monkeypatch):
+    """Test relative paths are resolved from the working directory."""
+    monkeypatch.chdir(tmp_path)
+
+    href = Path(file_href("cube/file.tif"))
+
+    assert href.is_absolute()
+    assert href.resolve() == (tmp_path / "cube" / "file.tif").resolve()
 
 
 #

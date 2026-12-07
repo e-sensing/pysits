@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+import os
 from urllib.parse import urlparse, urlunparse
 
 import pystac
@@ -33,6 +34,11 @@ from rasterio.warp import transform_bounds
 # Prefix used by GDAL to read files through HTTP
 #
 VSICURL_PREFIX = "/vsicurl/"
+
+#
+# Prefix of the GDAL virtual file systems
+#
+GDAL_VIRTUAL_PREFIX = "/vsi"
 
 #
 # Host used by Microsoft Planetary Computer to store data
@@ -101,6 +107,24 @@ def grid_group_name(files: PandasDataFrame, index: int) -> str:
 #
 # STAC items
 #
+def file_href(path: str) -> str:
+    """Create the location of a cube file to use in a STAC asset.
+
+    STAC readers require absolute locations, while cubes created from a relative
+    directory store relative file paths.
+
+    Args:
+        path (str): File path, URL or GDAL virtual path.
+
+    Returns:
+        str: Absolute location of the file.
+    """
+    if path.startswith(GDAL_VIRTUAL_PREFIX) or "://" in path:
+        return path
+
+    return os.path.abspath(path)
+
+
 def stac_items_from_files(files: PandasDataFrame) -> list[pystac.Item]:
     """Create STAC Items from cube files.
 
@@ -141,7 +165,7 @@ def stac_items_from_files(files: PandasDataFrame) -> list[pystac.Item]:
 
             # Create asset
             asset = pystac.Asset(
-                href=str(file["path"]),
+                href=file_href(str(file["path"])),
                 roles=["data"],
             )
 
